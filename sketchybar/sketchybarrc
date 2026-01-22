@@ -1,0 +1,75 @@
+# ===== Base =====
+PLUGIN_DIR="$CONFIG_DIR/plugins"
+
+# Bar appearance
+sketchybar --bar display=all position=top height=40 blur_radius=30 color=0x40000000 notch_width=auto
+
+# Defaults
+default=(
+  padding_left=5 padding_right=5
+  icon.font="Hack Nerd Font:Bold:17.0"
+  label.font="Hack Nerd Font:Bold:14.0"
+  icon.color=0xffffffff  label.color=0xffffffff
+  icon.padding_left=4    icon.padding_right=4
+  label.padding_left=4   label.padding_right=4
+)
+sketchybar --default "${default[@]}"
+
+# ===== Spaces (left) =====
+SPACE_ICONS=(1 2 3 4 5 6 7 8 9 10)
+for i in "${!SPACE_ICONS[@]}"; do
+  sid=$((i+1))
+  space_props=(
+    space="$sid"
+    icon="${SPACE_ICONS[i]}"
+    icon.padding_left=7 icon.padding_right=7
+    background.color=0x40ffffff background.corner_radius=5 background.height=25
+    label.drawing=off
+    script="$PLUGIN_DIR/space.sh"
+    click_script="yabai -m space --focus $sid"
+    associated_display=active
+  )
+  sketchybar --add space "space.$sid" left
+  sketchybar --set "space.$sid" "${space_props[@]}"
+done
+
+# ===== Left lane =====
+# Chevron (small breadcrumb)
+sketchybar --add item chevron left
+sketchybar --set chevron icon= label.drawing=off
+
+# Front app (ICON ONLY to avoid duplicating the title)
+sketchybar --add item front_app left
+sketchybar --set front_app icon.drawing=on label.drawing=off script="$PLUGIN_DIR/front_app.sh"
+sketchybar --subscribe front_app front_app_switched
+
+# Window title (text)
+sketchybar --add item title left
+title_props=(
+  script="$PLUGIN_DIR/title.sh"
+  update_freq=1
+  icon.drawing=off
+  label.max_chars=48
+  label.truncation=middle
+  label.padding_left=10
+)
+sketchybar --set title "${title_props[@]}"
+sketchybar --subscribe title front_app_switched
+
+# ===== Right lane =====
+# Clock
+sketchybar --add item clock right
+sketchybar --set clock icon= script="$PLUGIN_DIR/clock.sh" update_freq=30 click_script="open -a Calendar"
+
+# Volume (interactive)
+sketchybar --add item volume right
+sketchybar --set volume script="$PLUGIN_DIR/volume_item.sh" update_freq=5
+sketchybar --subscribe volume mouse.clicked mouse.scrolled volume_change
+
+# Battery
+sketchybar --add item battery right
+sketchybar --set battery script="$PLUGIN_DIR/battery.sh" update_freq=180
+sketchybar --subscribe battery system_woke power_source_change
+
+# Run once
+sketchybar --update
